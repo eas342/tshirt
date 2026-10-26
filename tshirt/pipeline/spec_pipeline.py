@@ -3,7 +3,7 @@ from astropy.io import fits, ascii
 import matplotlib as mpl
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 import os
-import pkg_resources
+from .._resources import resource_filename
 if 'DISPLAY' not in os.environ:
     mpl.use('Agg')
 import matplotlib.pyplot as plt
@@ -50,10 +50,10 @@ from . import utils
 from . import instrument_specific
 
 path_to_example = "parameters/spec_params/example_spec_parameters.yaml"
-exampleParamPath = pkg_resources.resource_filename('tshirt',path_to_example)
+exampleParamPath = resource_filename('tshirt',path_to_example)
 
 path_to_defaults = "parameters/spec_params/default_params.yaml"
-defaultParamPath = pkg_resources.resource_filename('tshirt',path_to_defaults)
+defaultParamPath = resource_filename('tshirt',path_to_defaults)
 
 import traceback
 import sys

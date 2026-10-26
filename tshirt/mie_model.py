@@ -11,7 +11,7 @@ try:
 except ImportError:
     warnings.warn("Unable to import phot_pipeline. Some of the Mie scattering models may not work")
 import yaml
-from pkg_resources import resource_filename
+from ._resources import resource_filename
 
 mie_poly_file = resource_filename('tshirt','parameters/mie_params/simplePoly.yaml')
 with open(mie_poly_file) as yamlFile:

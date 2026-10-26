@@ -2,7 +2,7 @@ import photutils
 from astropy.io import fits, ascii
 import sys
 import os
-from pkg_resources import resource_filename
+from .._resources import resource_filename
 import matplotlib.pyplot as plt
 import glob
 from photutils.aperture import CircularAperture, CircularAnnulus

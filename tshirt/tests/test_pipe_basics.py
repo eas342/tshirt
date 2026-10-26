@@ -1,7 +1,7 @@
 import unittest
 from tshirt.pipeline import phot_pipeline, spec_pipeline
 from astropy.io import fits
-from pkg_resources import resource_filename
+from tshirt._resources import resource_filename
 from copy import deepcopy
 
 class BasicPhot(unittest.TestCase):
