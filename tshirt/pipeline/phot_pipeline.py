@@ -2083,6 +2083,30 @@ class phot:
         
         t.write(self.refCorPhotFile,overwrite=True)
 
+    def print_ver_info(self,observatory='jwst'):
+        if observatory == 'jwst':
+            vers = ['FILTER','SDP_VER','CAL_VER','CRDS_CTX','CRDS_VER',
+                    'R_GAIN','R_LINEAR','R_MASK','R_READNO','R_SATURA',
+                    'R_SUPERB','TSHIRTV']
+        else:
+            raise NotImplementedError("Only JWST version info is implemented")
+        
+        if self.pipeType == 'photometry':
+            resultFile = self.photFile
+        elif self.pipeType == 'spectroscopy':
+            resultFile = self.specFile
+        else:
+            raise Exception("Unknown pipeType {}".format(self.pipeType))
+        
+        origHead = fits.getheader(resultFile,extname='ORIG HEADER')
+        for oneKey in vers:
+            if oneKey in origHead:
+                valPrint = origHead[oneKey]
+            else:
+                valPrint = '(not found)'
+            print(oneKey,'=',valPrint)
+        
+
 class batchPhot:
     """ 
     Create several photometry objects and run phot over all of them
@@ -2197,6 +2221,8 @@ class batchPhot:
         Return a photometry object so other methods and attributes can be explored
         """
         return phot(directParam=self.paramDicts[ind])
+
+
 
 
 def ensure_directories_are_in_place(filePath):
