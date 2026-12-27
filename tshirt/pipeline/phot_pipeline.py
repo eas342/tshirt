@@ -1050,7 +1050,52 @@ class phot:
         will wind up being used again. Need to reset the srcAperture.positions!
         """
     
-    def get_date(self,head):
+    def _get_int_time(self,head,hdul):
+        """Return the UTC midpoint for the selected JWST integration."""
+        if hdul is None or 'INT_TIMES' not in hdul:
+            raise ValueError("timingMethod INT_TIMES requires an INT_TIMES extension")
+        table = hdul['INT_TIMES'].data
+        if table is None or len(table) == 0:
+            raise ValueError("The INT_TIMES table is empty")
+        try:
+            numbers = table['integration_number']
+            midpoints = table['int_mid_MJD_UTC']
+        except (KeyError, IndexError) as exc:
+            raise ValueError("INT_TIMES requires integration_number and int_mid_MJD_UTC") from exc
+
+        # A split image can retain the whole exposure's table. Integration
+        # numbers are one-based, while cubePlane is local to the segment.
+        primary = hdul[0].header
+        number = head.get('ON_NINT', primary.get('ON_NINT'))
+        if number is None:
+            start = head.get('INTSTART', primary.get('INTSTART'))
+            end = head.get('INTEND', primary.get('INTEND'))
+            if self.param['isCube']:
+                nplanes = hdul[self.param['FITSextension']].shape[0]
+                # Match NumPy's handling of negative plane indices.
+                plane = range(nplanes)[self.param['cubePlane']]
+                number = (1 if start is None else start) + plane
+            elif start is not None and start == end:
+                number = start
+            elif len(numbers) == 1 and start is None and end is None:
+                number = numbers[0]
+            else:
+                raise ValueError("Set ON_NINT to select an integration from INT_TIMES")
+
+        if not isinstance(number, (int, np.integer)) or number < 1:
+            raise ValueError("INT_TIMES requires a positive integration number")
+        matches = midpoints[numbers == number]
+        if len(matches) != 1:
+            raise ValueError("Expected one INT_TIMES row for integration {}".format(number))
+        if not np.isfinite(matches[0]) or matches[0] <= 0:
+            raise ValueError("Invalid int_mid_MJD_UTC for integration {}".format(number))
+        return Time(matches[0], format='mjd', scale='utc')
+
+    def get_date(self,head,hdul=None):
+        """Read the observation time, using the open HDU list for INT_TIMES."""
+        if self.param.get('timingMethod') == 'INT_TIMES':
+            return self._get_int_time(head,hdul)
+
         if self.param['dateKeyword'] in head:
             useDate = head[self.param['dateKeyword']]
         elif 'DATE_OBS' in head:
@@ -1179,9 +1224,7 @@ class phot:
         """
         
         oneImg = self.fileL[ind]
-        img, head = self.getImg(oneImg)
-        
-        t0 = self.get_date(head)
+        img, head, t0 = self.getImg(oneImg,returnTime=True)
         
         self.srcApertures.positions = self.cenArr[ind]
         
@@ -2017,17 +2060,20 @@ class phot:
         
         return slopeFactor * gainFactor
 
-    def getImg(self,path):
-        """ Load an image from a given path and extensions"""
+    def getImg(self,path,returnTime=False):
+        """Load an image and header, optionally returning its observation time."""
         ext = self.param['FITSextension']
         headExtension = self.param['HEADextension']
-        HDUList = fits.open(path)
-        data = HDUList[ext].data
-        if self.param['isCube'] == True:
-            img = data[self.param['cubePlane'],:,:]
-        else:
-            img = data
-        
+        with fits.open(path) as hdul:
+            data = hdul[ext].data
+            head = hdul[headExtension].header
+            if self.param['isCube'] == True:
+                img = data[self.param['cubePlane'],:,:]
+            else:
+                img = data
+            if returnTime:
+                t0 = self.get_date(head,hdul)
+
         if self.param['nanTreatment'] == 'zero':
             nanPt = (np.isfinite(img) == False)
             img[nanPt] = 0.0
@@ -2039,11 +2085,9 @@ class phot:
         else:
             raise NotImplementedError
         
-        head = HDUList[headExtension].header
-
         img = img * self.countrate_to_electrons_mult(head)
-
-        HDUList.close()
+        if returnTime:
+            return img, head, t0
         return img, head
         
     def save_phot(self):

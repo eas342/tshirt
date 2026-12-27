@@ -67,21 +67,32 @@ You can also specify an ``apRange`` parameter which sets the minimum and maximum
 
 
 Timing Method
-~~~~~~~~~~~~~~~~~~~~~~
-The ``phot_pipeline`` will automatically find the JD time from the ``DATE-OBS`` and ``TIME-OBS`` keywords. 
-However, if using JWST data, all the integrations are packed into a singel fits file with one ``DATE-OBS`` and ``TIME-OBS``. 
-In this case, the data must be split into individual integrations, which are assigned an ``ON_INT`` keyword. 
-If ``timineMethod`` is set to ``JWSTint``, then ``phot_pipeline`` will use the calculate integration times 
-using ``TFRAME`` and ``INTTIME`` in the header.
-If :code:`timingMethod` is set to :code:`JWSTseg`, :code:`tshirt` estimates the time from the average of
-:code:`INTSTART` and :code:`INTEND` for that segment.
+~~~~~~~~~~~~~
+The photometry and spectroscopy pipelines normally use the observation date
+in the FITS header. Set ``dateKeyword`` to specify the date keyword. The default
+is ``DATE-OBS``. For a two-part date, the time comes from ``TIME-OBS``.
 
-The parameter :code:`dateKeyword` will tell :code:`tshirt` to look for a specific FITS keyword for the date. Otherwise it searches common ones like :code:`DATE-OBS` or :code:`DATE_OBS`.
+To use the measured JWST integration midpoint, add this line to the parameter
+file::
 
-timingMethod
-~~~~~~~~~~~~
-In some cases of JWST test data or using JWST rate files from different segments, you need to manually estimate the mid-integration time.
-If :code:`timingMethod` is set to :code:`JWSTint`, :code:`tshirt` estimates the time from the :code:`ON_NINT`.
+   timingMethod: INT_TIMES
+
+This reads ``int_mid_MJD_UTC`` from the ``INT_TIMES`` extension and writes the
+time in Julian days (UTC). It does not apply a barycentric correction or add
+another frame or exposure offset.
+
+* For a split image, keep the ``INT_TIMES`` extension and set ``ON_NINT`` to
+  the one-based ``integration_number`` of the image.
+* For a cube, set ``isCube: True`` and select the zero-based ``cubePlane``.
+  For example, plane 1 of a segment with ``INTSTART = 9`` selects integration 10.
+  The table can cover the whole exposure or just the segment.
+* A single integration can also be identified by matching ``INTSTART`` and
+  ``INTEND``, or by a one-row table when no integration range is given.
+
+Missing, ambiguous or invalid midpoints raise an error. For files without a
+table, keep using ``timingMethod: JWSTint`` to estimate the time from ``ON_NINT``,
+``TFRAME`` and ``INTTIME`` (or ``EFFINTTM``). Use ``timingMethod: JWSTseg`` for an
+estimate based on the mean of ``INTSTART`` and ``INTEND``.
 
 Star Positions
 ~~~~~~~~~~~~~~~~
