@@ -1273,8 +1273,7 @@ class spec(phot_pipeline.phot):
         """
         
         oneImgName = self.fileL[ind]
-        img, head = self.getImg(oneImgName)
-        t0 = self.get_date(head)
+        img, head, t0 = self.getImg(oneImgName,returnTime=True)
         
         if 'AIRMASS' in head:
             airmass = head['AIRMASS']
